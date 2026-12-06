@@ -8,4 +8,4 @@ resources:
 # newTag được job "update-gitops" của repo githubactions tự cập nhật (sha-<7 ký tự commit>)
 images:
   - name: ghcr.io/kahnpott9r/githubactions
-    newTag: sha-21936cb
+    newTag: sha-16a98a5841e29bb2a0e34d929c4cdc147ff50715
