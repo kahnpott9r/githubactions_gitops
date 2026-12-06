@@ -1,28 +1,39 @@
 name: Validate manifests
 
+# Pipeline chạy khi push hoặc mở pull request vào nhánh main.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+# Chỉ cần đọc code, không ghi gì vào repo.
 permissions:
   contents: read
 
 jobs:
-  kustomize-build:
-    name: kustomize build (${{ matrix.app }})
+  validate:
+    # Máy ảo GitHub dùng để chạy các bước bên dưới.
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [node-app, java-app]
+
     steps:
+      # 1. Lấy code của repo vào máy ảo.
       - uses: actions/checkout@v4
 
-      # kubectl có sẵn trên ubuntu-latest; render manifest để bắt lỗi YAML / kustomize
-      - name: Render manifests
-        run: kubectl kustomize "apps/${{ matrix.app }}" | tee rendered.yaml
+      # 2. Render manifest để bắt lỗi YAML / kustomize.
+      - name: Kiểm tra manifest
+        run: |
+          kubectl kustomize apps/node-app
+          kubectl kustomize apps/java-app
 
-      - name: Show image đang deploy
-        run: grep -E '^\s+image:' rendered.yaml
+      # 3. Ảnh phải dùng tag sha-<7 ký tự> để khớp tag do CI build ra.
+      - name: Kiểm tra image tag
+        run: |
+          set -euo pipefail
+          for f in apps/*/kustomization.yaml; do
+            tag="$(yq -r '.images[0].newTag' "$f")"
+            if ! [[ "$tag" =~ ^sha-[0-9a-f]{7}$ ]]; then
+              echo "::error file=$f::newTag '$tag' không đúng định dạng sha-<7 ký tự>"
+              exit 1
+            fi
+          done
