@@ -11,11 +11,11 @@ Tài liệu theo dõi các issue của 3 repo luyện CI/CD:
 | Chỉ số | Giá trị |
 |---|---|
 | Tổng issue | 9 |
-| Đã xong | 8 |
-| Đang mở | 1 |
-| Tiến độ | **8/9 (89%)** |
+| Đã xong | 9 |
+| Đang mở | 0 |
+| Tiến độ | **9/9 (100%)** |
 | Độ khó gần nhất | L5 |
-| Issue kế tiếp | — (ISSUE-009 đang mở) |
+| Issue kế tiếp | — (đã đạt L5) |
 
 ## Bảng theo dõi
 
@@ -29,7 +29,7 @@ Tài liệu theo dõi các issue của 3 repo luyện CI/CD:
 | ISSUE-006 | `githubactions_java`, `githubactions` | CI đỏ ở job integration dù build xanh | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions_java@5dc11c5, githubactions@643f619` |
 | ISSUE-007 | `githubactions`, `githubactions_gitops` | CI đỏ ở job đóng gói image | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions@2897903, githubactions_gitops@e4d92af` |
 | ISSUE-008 | `githubactions`, `githubactions_gitops` | CI đỏ ở bước cập nhật repo GitOps | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions@b2ff35e, githubactions_gitops@bbba5d5` |
-| ISSUE-009 | `githubactions_java`, `githubactions` | Integration test đỏ dù app Node chạy bình thường | L5 | Cao | 🟡 Đang mở | 2026-12-07 | — | `githubactions_java@ab53d00, githubactions@7a1d442` |
+| ISSUE-009 | `githubactions_java`, `githubactions` | Integration test đỏ dù app Node chạy bình thường | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions_java@ab53d00, githubactions@7a1d442` |
 
 ---
 
@@ -580,10 +580,10 @@ git merge-base --is-ancestor HEAD origin/main
 | Workflow | `.github/workflows/ci.yml` (repo Java) |
 | Độ khó | L5 — liên repo, producer xanh nhưng consumer đỏ |
 | Mức độ | Cao — job `integration` đỏ, chặn pipeline |
-| Trạng thái | 🟡 Đang mở |
+| Trạng thái | ✅ Đã xong |
 | Người xử lý | kahnpott9r |
 | Ngày tạo | 2026-12-07 |
-| Ngày hoàn thành | — |
+| Ngày hoàn thành | 2026-12-07 |
 | Run lỗi | [47750718392](https://github.com/kahnpott9r/githubactions_java/actions/runs/47750718392) |
 
 ### Triệu chứng
@@ -594,19 +594,35 @@ git merge-base --is-ancestor HEAD origin/main
 
 ### Nguyên nhân gốc
 
-Ẩn tới khi học viên xong.
+Hai repo lệch hợp đồng response của `GET /api/health`:
+
+- Commit [7a1d442](https://github.com/kahnpott9r/githubactions/commit/7a1d442) trên repo Node đổi response từ phẳng `{status, uptimeSeconds, timestamp}` sang bọc `{data: {status, uptimeSeconds, timestamp}}`, và cập nhật `src/app.js`, `test/app.test.js`, `scripts/smoke.js` cho khớp.
+- Repo Java vẫn deserialize dạng phẳng: `NodeApiModels.Health(status, uptimeSeconds, timestamp)` (`src/main/java/vn/nal/todoreport/client/NodeApiModels.java`). Jackson không thấy field ở top-level nên trả `null` cho cả 3 field.
+- Job `integration` của Java checkout `githubactions@main` rồi chạy app Node thật → node app vẫn HTTP 200, nhưng `nodeAppIsHealthy` và `reportEndpointAggregatesNodeData` fail với `expected: "ok" / but was: null`.
+- CI repo Node vẫn xanh vì chỉ test theo hợp đồng mới của chính nó → producer xanh, consumer đỏ.
 
 ### Cách xử lý
 
-Ẩn tới khi học viên xong.
+- Học viên chọn revert thay vì đồng bộ consumer: commit [c0159fc](https://github.com/kahnpott9r/githubactions/commit/c0159fc) "Revert \"api: restructure health response\"" trên repo Node (13:16), đưa `/api/health` về dạng phẳng như trước.
+- Repo Java không có commit mới (`ab53d00` vẫn là HEAD) — tức consumer giữ nguyên.
+- Re-run lại run Java đang đỏ (attempt 2) vì job `integration` checkout `githubactions@main` tại thời điểm chạy, không tự trigger khi repo Node đổi.
 
 ### Xác minh
 
-Ẩn tới khi học viên xong.
+| Repo / run | Commit | Kết quả |
+|---|---|---|
+| [githubactions_java#47750718392](https://github.com/kahnpott9r/githubactions_java/actions/runs/47750718392) (attempt 2) | `ab53d00` + node `c0159fc` | ✅ success — `build` 06:50, `integration` 06:51 |
+| [githubactions#47762621045](https://github.com/kahnpott9r/githubactions/actions/runs/47762621045) | `c0159fc` | ✅ success |
+| [githubactions_gitops#47762749977](https://github.com/kahnpott9r/githubactions_gitops/actions/runs/47762749977) | `sha-c0159fc` | ✅ success, `apps/node-app/kustomization.yaml` → `newTag: sha-c0159fc` |
+
+Còn tồn: Java vẫn cứng ở hợp đồng phẳng, nên nếu đổi response kiểu lồng `data` lần nữa thì lỗi tái diễn y hệt. Bản sửa đúng gốc là cập nhật `NodeApiModels`/integration test phía Java theo response mới (hoặc chốt contract test cho cả hai repo).
 
 ### Bài học / phòng ngừa
 
-Ẩn tới khi học viên xong.
+- API là hợp đồng giữa hai repo: đổi shape response phải đồng bộ consumer trong cùng đợt, kèm test ở phía consumer.
+- Job integration checkout `main` của repo khác là phụ thuộc động: sửa repo Node không tự chạy lại CI Java, phải re-run/`workflow_dispatch` để xác minh.
+- Nên có contract test (JSON schema hoặc test chung) chạy ở cả hai pipeline, hoặc version hoá API (`/api/v2/health`) khi buộc phải đổi shape.
+- Revert là cách chặn đau nhanh và hợp lý về vận hành, nhưng để lại nợ kỹ thuật: consumer chưa thích nghi với thay đổi mới.
 
 ---
 
