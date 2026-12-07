@@ -615,7 +615,7 @@ Hai repo lệch hợp đồng response của `GET /api/health`:
 | [githubactions#47762621045](https://github.com/kahnpott9r/githubactions/actions/runs/47762621045) | `c0159fc` | ✅ success |
 | [githubactions_gitops#47762749977](https://github.com/kahnpott9r/githubactions_gitops/actions/runs/47762749977) | `sha-c0159fc` | ✅ success, `apps/node-app/kustomization.yaml` → `newTag: sha-c0159fc` |
 
-Còn tồn: Java vẫn cứng ở hợp đồng phẳng, nên nếu đổi response kiểu lồng `data` lần nữa thì lỗi tái diễn y hệt. Bản sửa đúng gốc là cập nhật `NodeApiModels`/integration test phía Java theo response mới (hoặc chốt contract test cho cả hai repo).
+Chốt: giữ hợp đồng phẳng `{status, uptimeSeconds, timestamp}`; repo Java không cần thay đổi gì. Thay đổi bọc `{data: {...}}` không được land. Rủi ro tái diễn xử lý ở tầng quy trình (branch protection + required checks khi push xuyên repo), không phải bằng cách sửa code Java.
 
 ### Bài học / phòng ngừa
 
