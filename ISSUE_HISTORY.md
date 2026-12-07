@@ -10,12 +10,12 @@ Tài liệu theo dõi các issue của 3 repo luyện CI/CD:
 
 | Chỉ số | Giá trị |
 |---|---|
-| Tổng issue | 9 |
+| Tổng issue | 10 |
 | Đã xong | 9 |
-| Đang mở | 0 |
-| Tiến độ | **9/9 (100%)** |
+| Đang mở | 1 |
+| Tiến độ | **9/10 (90%)** |
 | Độ khó gần nhất | L5 |
-| Issue kế tiếp | — (đã đạt L5) |
+| Issue kế tiếp | — (ISSUE-010 đang mở) |
 
 ## Bảng theo dõi
 
@@ -30,6 +30,7 @@ Tài liệu theo dõi các issue của 3 repo luyện CI/CD:
 | ISSUE-007 | `githubactions`, `githubactions_gitops` | CI đỏ ở job đóng gói image | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions@2897903, githubactions_gitops@e4d92af` |
 | ISSUE-008 | `githubactions`, `githubactions_gitops` | CI đỏ ở bước cập nhật repo GitOps | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions@b2ff35e, githubactions_gitops@bbba5d5` |
 | ISSUE-009 | `githubactions_java`, `githubactions` | Integration test đỏ dù app Node chạy bình thường | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions_java@ab53d00, githubactions@7a1d442` |
+| ISSUE-010 | `githubactions`, `githubactions_gitops` | Pipeline validate của GitOps đỏ sau khi bot cập nhật image tag | L5 | Cao | 🟡 Đang mở | 2026-12-07 | — | `githubactions@75f1cdb, githubactions_gitops@0677f16` |
 
 ---
 
@@ -625,6 +626,48 @@ Chốt: giữ hợp đồng phẳng `{status, uptimeSeconds, timestamp}`; repo J
 - Revert không xoá thay đổi: `7a1d442` vẫn trong lịch sử, `c0159fc` chỉ đảo trạng thái triển khai; cái còn thiếu là một lần phát hành đồng bộ cả hai repo.
 - Vai trò DevOps/SRE: thay đổi response xuyên repo phải là một thay đổi nguyên tử — dev sửa cả hai phía và push cùng đợt, hoặc bàn giao cho owner repo Java; không duyệt merge chỉ vì pipeline một phía xanh.
 - Giảm phụ thuộc thứ tự deploy bằng consumer tolerant reader (bỏ qua field lạ) + version hoá endpoint (`/api/v2/health`).
+
+---
+
+## ISSUE-010 — Pipeline validate của GitOps đỏ sau khi bot cập nhật image tag
+
+### Thông tin
+
+| Trường | Giá trị |
+|---|---|
+| ID | ISSUE-010 |
+| Repo | `githubactions`, `githubactions_gitops` |
+| Commit mốc | `githubactions@75f1cdb, githubactions_gitops@0677f16` |
+| Workflow | `.github/workflows/validate.yml` (repo GitOps) |
+| Độ khó | L5 — liên repo, bot CI ghi dữ liệu mà consumer từ chối |
+| Mức độ | Cao — pipeline GitOps đỏ trên nhánh `main` |
+| Trạng thái | 🟡 Đang mở |
+| Người xử lý | kahnpott9r |
+| Ngày tạo | 2026-12-07 |
+| Ngày hoàn thành | — |
+| Run lỗi | [47859418399](https://github.com/kahnpott9r/githubactions_gitops/actions/runs/47859418399) |
+
+### Triệu chứng
+
+- Push xanh trên repo Node: `build`, `Docker image (GHCR)`, `Update image tag in GitOps repo` đều success.
+- Repo GitOps nhận commit của bot kèm image tag mới, pipeline `Validate manifests` đỏ ở bước `Kiểm tra image tag`.
+- `kubectl kustomize` vẫn render bình thường; chỉ bước kiểm tra định dạng tag fail.
+
+### Nguyên nhân gốc
+
+Ẩn tới khi học viên xong.
+
+### Cách xử lý
+
+Ẩn tới khi học viên xong.
+
+### Xác minh
+
+Ẩn tới khi học viên xong.
+
+### Bài học / phòng ngừa
+
+Ẩn tới khi học viên xong.
 
 ---
 
