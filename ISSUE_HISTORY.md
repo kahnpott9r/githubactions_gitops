@@ -11,11 +11,12 @@ Tài liệu theo dõi các issue của 3 repo luyện CI/CD:
 | Chỉ số | Giá trị |
 |---|---|
 | Tổng issue | 10 |
-| Đã xong | 10 |
+| Đã xong | 9 |
 | Đang mở | 0 |
-| Tiến độ | **10/10 (100%)** |
+| Huỷ (trùng) | 1 |
+| Tiến độ | **9/10 (90%)** |
 | Độ khó gần nhất | L5 |
-| Issue kế tiếp | — (đã đạt L5) |
+| Issue kế tiếp | — (đã đạt L5, cần chủ đề khác) |
 
 ## Bảng theo dõi
 
@@ -30,7 +31,7 @@ Tài liệu theo dõi các issue của 3 repo luyện CI/CD:
 | ISSUE-007 | `githubactions`, `githubactions_gitops` | CI đỏ ở job đóng gói image | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions@2897903, githubactions_gitops@e4d92af` |
 | ISSUE-008 | `githubactions`, `githubactions_gitops` | CI đỏ ở bước cập nhật repo GitOps | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions@b2ff35e, githubactions_gitops@bbba5d5` |
 | ISSUE-009 | `githubactions_java`, `githubactions` | Integration test đỏ dù app Node chạy bình thường | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions_java@ab53d00, githubactions@7a1d442` |
-| ISSUE-010 | `githubactions`, `githubactions_gitops` | Pipeline validate của GitOps đỏ sau khi bot cập nhật image tag | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions@75f1cdb, githubactions_gitops@0677f16` |
+| ISSUE-010 | `githubactions`, `githubactions_gitops` | Pipeline validate của GitOps đỏ sau khi bot cập nhật image tag | L5 | Cao | ⛔ Huỷ — trùng ISSUE-003 | 2026-12-07 | — | `githubactions@75f1cdb, githubactions_gitops@0677f16` |
 
 ---
 
@@ -631,6 +632,10 @@ Chốt: giữ hợp đồng phẳng `{status, uptimeSeconds, timestamp}`; repo J
 
 ## ISSUE-010 — Pipeline validate của GitOps đỏ sau khi bot cập nhật image tag
 
+> ⛔ **Huỷ — trùng ISSUE-003.** Cùng repo, cùng workflow, cùng bước fail, cùng nguyên nhân
+> (producer cắt tag sai độ dài so với validator), chỉ khác 40 vs 8 ký tự. Giữ lại để tra
+> cứu, không tính vào tiến độ.
+
 ### Thông tin
 
 | Trường | Giá trị |
@@ -641,10 +646,10 @@ Chốt: giữ hợp đồng phẳng `{status, uptimeSeconds, timestamp}`; repo J
 | Workflow | `.github/workflows/validate.yml` (repo GitOps) |
 | Độ khó | L5 — liên repo, bot CI ghi dữ liệu mà consumer từ chối |
 | Mức độ | Cao — pipeline GitOps đỏ trên nhánh `main` |
-| Trạng thái | ✅ Đã xong |
+| Trạng thái | ⛔ Huỷ — trùng ISSUE-003 |
 | Người xử lý | kahnpott9r |
 | Ngày tạo | 2026-12-07 |
-| Ngày hoàn thành | 2026-12-07 |
+| Ngày hoàn thành | — |
 | Run lỗi | [47859418399](https://github.com/kahnpott9r/githubactions_gitops/actions/runs/47859418399) |
 
 ### Triệu chứng
@@ -679,6 +684,7 @@ Hai nơi định nghĩa cùng một quy ước tag nhưng lệch nhau:
 - Một quy ước (độ dài tag) đang được định nghĩa ở 2 nơi: workflow producer và validator consumer. Sửa một nơi là đủ gây đỏ → nên lấy tag từ output của `docker/metadata-action` thay vì tự cắt `GITHUB_SHA`.
 - Validator chỉ kiểm tra hình thức (`7 ký tự`), không kiểm tra tag có thật trong registry. Có thể bổ sung `docker manifest inspect ghcr.io/...:sha-xxxxxxx` (có auth) để bắt cả tag sai lẫn tag không tồn tại.
 - Pipeline xanh ở producer không đảm bảo dữ liệu ghi sang repo khác hợp lệ; chạy thử đúng đường bot → GitOps → ArgoCD mới thấy lỗi.
+- Bài học cho người ra đề: đối chiếu theo cặp (workflow + bước fail + nguyên nhân), không chỉ theo tiêu đề — nếu không sẽ lặp lại ISSUE-003.
 
 ---
 
