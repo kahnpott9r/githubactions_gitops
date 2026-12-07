@@ -622,7 +622,9 @@ Còn tồn: Java vẫn cứng ở hợp đồng phẳng, nên nếu đổi respo
 - API là hợp đồng giữa hai repo: đổi shape response phải đồng bộ consumer trong cùng đợt, kèm test ở phía consumer.
 - Job integration checkout `main` của repo khác là phụ thuộc động: sửa repo Node không tự chạy lại CI Java, phải re-run/`workflow_dispatch` để xác minh.
 - Nên có contract test (JSON schema hoặc test chung) chạy ở cả hai pipeline, hoặc version hoá API (`/api/v2/health`) khi buộc phải đổi shape.
-- Revert là cách chặn đau nhanh và hợp lý về vận hành, nhưng để lại nợ kỹ thuật: consumer chưa thích nghi với thay đổi mới.
+- Revert không xoá thay đổi: `7a1d442` vẫn trong lịch sử, `c0159fc` chỉ đảo trạng thái triển khai; cái còn thiếu là một lần phát hành đồng bộ cả hai repo.
+- Vai trò DevOps/SRE: thay đổi response xuyên repo phải là một thay đổi nguyên tử — dev sửa cả hai phía và push cùng đợt, hoặc bàn giao cho owner repo Java; không duyệt merge chỉ vì pipeline một phía xanh.
+- Giảm phụ thuộc thứ tự deploy bằng consumer tolerant reader (bỏ qua field lạ) + version hoá endpoint (`/api/v2/health`).
 
 ---
 
