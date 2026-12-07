@@ -35,6 +35,15 @@ dạy debug, không phải đố mẹo.
 - Lập danh sách hiện có: ID, repo, loại nguyên nhân gốc, độ khó, trạng thái.
 - **Chống trùng:** không tạo issue cùng repo + cùng loại nguyên nhân + cùng triệu chứng.
   Muốn dạy lại chủ đề cũ thì phải đổi biến thể hoặc nâng độ khó.
+- **Bảng chống trùng (bắt buộc):** với mỗi issue đã có, ghi ra bộ ba
+  `workflow | bước fail | lớp nguyên nhân`. Trước khi gài, viết nguyên nhân dự kiến
+  thành **một câu**, rồi đối chiếu:
+  - trùng **cùng bước fail** dù khác giá trị (7 vs 8 vs 40 ký tự, đổi tên biến,
+    đảo chiều so sánh) → **vẫn là trùng**, phải chọn lớp nguyên nhân khác;
+  - trùng **lớp nguyên nhân** (lệch tag, lệch hợp đồng response, thiếu `permissions`,
+    thiếu env, cache key, thứ tự bước...), chỉ khác repo → coi như trùng;
+  - chỉ được coi là khác khi khác **cả** bước fail **và** lớp nguyên nhân. Ghi bộ ba
+    này vào section issue mới ở `ISSUE_HISTORY.md` để lần sau đối chiếu.
 - **Issue chưa xong:** nếu còn issue 🟡 Đang mở hoặc 🔧 Đang xử lý, dừng lại, báo người
   dùng và hỏi trước khi tạo issue mới.
 - Xác định độ khó kế tiếp theo lộ trình bên dưới.
@@ -170,6 +179,7 @@ không nhắc lại trong chat và không đưa cho member tới khi issue xong.
 ## Anti-pattern
 
 - Gài nhiều lỗi độc lập cùng lúc để "khó hơn".
+- Gài lại cùng bước fail với chỉ một giá trị khác (7/8/40 ký tự, đổi tên biến) rồi coi là issue mới.
 - Mở đầu bằng "Phạm vi ngẫu nhiên: ..." hoặc "Mình sẽ dựng lỗi L5 ...".
 - Mô tả đã sửa file nào, commit nào, repo nào trong phản hồi.
 - Tạo issue trùng chủ đề với issue đã xong mà không đổi biến thể/độ khó.
