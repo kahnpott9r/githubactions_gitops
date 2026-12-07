@@ -11,11 +11,11 @@ Tài liệu theo dõi các issue của 3 repo luyện CI/CD:
 | Chỉ số | Giá trị |
 |---|---|
 | Tổng issue | 10 |
-| Đã xong | 9 |
-| Đang mở | 1 |
-| Tiến độ | **9/10 (90%)** |
+| Đã xong | 10 |
+| Đang mở | 0 |
+| Tiến độ | **10/10 (100%)** |
 | Độ khó gần nhất | L5 |
-| Issue kế tiếp | — (ISSUE-010 đang mở) |
+| Issue kế tiếp | — (đã đạt L5) |
 
 ## Bảng theo dõi
 
@@ -30,7 +30,7 @@ Tài liệu theo dõi các issue của 3 repo luyện CI/CD:
 | ISSUE-007 | `githubactions`, `githubactions_gitops` | CI đỏ ở job đóng gói image | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions@2897903, githubactions_gitops@e4d92af` |
 | ISSUE-008 | `githubactions`, `githubactions_gitops` | CI đỏ ở bước cập nhật repo GitOps | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions@b2ff35e, githubactions_gitops@bbba5d5` |
 | ISSUE-009 | `githubactions_java`, `githubactions` | Integration test đỏ dù app Node chạy bình thường | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions_java@ab53d00, githubactions@7a1d442` |
-| ISSUE-010 | `githubactions`, `githubactions_gitops` | Pipeline validate của GitOps đỏ sau khi bot cập nhật image tag | L5 | Cao | 🟡 Đang mở | 2026-12-07 | — | `githubactions@75f1cdb, githubactions_gitops@0677f16` |
+| ISSUE-010 | `githubactions`, `githubactions_gitops` | Pipeline validate của GitOps đỏ sau khi bot cập nhật image tag | L5 | Cao | ✅ Đã xong | 2026-12-07 | 2026-12-07 | `githubactions@75f1cdb, githubactions_gitops@0677f16` |
 
 ---
 
@@ -641,10 +641,10 @@ Chốt: giữ hợp đồng phẳng `{status, uptimeSeconds, timestamp}`; repo J
 | Workflow | `.github/workflows/validate.yml` (repo GitOps) |
 | Độ khó | L5 — liên repo, bot CI ghi dữ liệu mà consumer từ chối |
 | Mức độ | Cao — pipeline GitOps đỏ trên nhánh `main` |
-| Trạng thái | 🟡 Đang mở |
+| Trạng thái | ✅ Đã xong |
 | Người xử lý | kahnpott9r |
 | Ngày tạo | 2026-12-07 |
-| Ngày hoàn thành | — |
+| Ngày hoàn thành | 2026-12-07 |
 | Run lỗi | [47859418399](https://github.com/kahnpott9r/githubactions_gitops/actions/runs/47859418399) |
 
 ### Triệu chứng
@@ -655,19 +655,30 @@ Chốt: giữ hợp đồng phẳng `{status, uptimeSeconds, timestamp}`; repo J
 
 ### Nguyên nhân gốc
 
-Ẩn tới khi học viên xong.
+Hai nơi định nghĩa cùng một quy ước tag nhưng lệch nhau:
+
+- Commit [75f1cdb](https://github.com/kahnpott9r/githubactions/commit/75f1cdb) trong job `update-gitops` đổi `TAG="sha-${GITHUB_SHA::7}"` thành `sha-${GITHUB_SHA::8}`.
+- Bot ghi `newTag: sha-75f1cdbc` vào `apps/node-app/kustomization.yaml` của repo GitOps.
+- Validator của repo GitOps chỉ nhận `^sha-[0-9a-f]{7}$` → bước `Kiểm tra image tag` fail, pipeline đỏ dù job Node xanh hoàn toàn.
+- Ảnh thật do `docker/metadata-action` (`type=sha`, mặc định short) publish là `sha-<7>`; nới regex cho 8 ký tự sẽ khiến manifest trỏ tới tag không tồn tại → `ImagePullBackOff` khi ArgoCD sync.
 
 ### Cách xử lý
 
-Ẩn tới khi học viên xong.
+- Commit [`bb79b47`](https://github.com/kahnpott9r/githubactions/commit/bb79b47) "use 7 digits for image tag": trả `TAG` về `sha-${GITHUB_SHA::7}` (1 dòng), không đụng validator.
+- Bot chạy lại, ghi `newTag: sha-bb79b47` (7 ký tự) → GitOps validate xanh.
 
 ### Xác minh
 
-Ẩn tới khi học viên xong.
+| Repo / run | Commit | Kết quả |
+|---|---|---|
+| [githubactions#47860252615](https://github.com/kahnpott9r/githubactions/actions/runs/47860252615) | `bb79b47` | ✅ success — build, Docker image (GHCR), Update image tag in GitOps repo |
+| [githubactions_gitops#47860452716](https://github.com/kahnpott9r/githubactions_gitops/actions/runs/47860452716) | bot commit `363903d` (`newTag: sha-bb79b47`) | ✅ success |
 
 ### Bài học / phòng ngừa
 
-Ẩn tới khi học viên xong.
+- Một quy ước (độ dài tag) đang được định nghĩa ở 2 nơi: workflow producer và validator consumer. Sửa một nơi là đủ gây đỏ → nên lấy tag từ output của `docker/metadata-action` thay vì tự cắt `GITHUB_SHA`.
+- Validator chỉ kiểm tra hình thức (`7 ký tự`), không kiểm tra tag có thật trong registry. Có thể bổ sung `docker manifest inspect ghcr.io/...:sha-xxxxxxx` (có auth) để bắt cả tag sai lẫn tag không tồn tại.
+- Pipeline xanh ở producer không đảm bảo dữ liệu ghi sang repo khác hợp lệ; chạy thử đúng đường bot → GitOps → ArgoCD mới thấy lỗi.
 
 ---
 
